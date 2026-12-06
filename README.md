@@ -60,11 +60,11 @@ cp .env.example .env          # Windows: copy .env.example .env
 python -m src "成都今天天气怎么样？"
 ```
 
-未配置 `OPENAI_API_KEY` 时，程序会**直接报错退出**，不会返回任何模拟答案。这是刻意设计：评测数字必须来自真实 Agent 的运行。
+未配置 `OPENAI_API_KEY` 时，程序会**直接报错退出**。
 
 ---
 
-## 4. 复现命令（写进 results/report.md）
+## 4. 复现命令
 
 在仓库根目录执行：
 
@@ -96,7 +96,7 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics.json
 | 6 | 延迟 P50 / P95 | 单次任务端到端耗时分位数（含退避等待） | P50 X s / P95 Y s |
 | 7 | 测试覆盖率 | `pytest-cov` 行覆盖率 | 测试覆盖率 X% |
 
-**四条口径纪律**（必须写进 `results/report.md`）：
+**四条口径纪律** ：
 
 - A/B 严格可比：相同 seed、rounds、fail-rate，唯一变量是重试开关；压测脚本用「预生成共享故障序列」实现。
 - **故障注入 ≠ 生产网络**：简历里必须带括号写明「注入 X% 请求故障的压测」，不能写成「线上失败率下降」。
