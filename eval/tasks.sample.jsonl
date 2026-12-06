@@ -1,0 +1,5 @@
+{"id": "T01", "question": "成都今天天气怎么样？", "expected_tool": "get_weather", "expected_answer_contains": "成都"}
+{"id": "T02", "question": "抓取 https://example.com 页面的标题", "expected_tool": "fetch_web", "expected_answer_contains": "Example"}
+{"id": "T03", "question": "在本地目录里找出包含 HPWL 的文件", "expected_tool": "search_files", "expected_answer_contains": "HPWL"}
+{"id": "T04", "question": "上海明天会下雨吗？", "expected_tool": "get_weather", "expected_answer_contains": "上海"}
+{"id": "T05", "question": "读取 https://example.org 首页标题", "expected_tool": "fetch_web", "expected_answer_contains": "Example"}

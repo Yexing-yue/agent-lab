@@ -1,0 +1,25 @@
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# 密钥：只提交 .env.example
+.env
+.env.*
+!.env.example
+
+# 测试与编辑器产物
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+.DS_Store
+~$*
+
+# Word / Office 临时锁文件
+*.tmp
