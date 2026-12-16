@@ -1,0 +1,19 @@
+{
+  "mode": "retry",
+  "rounds": 200,
+  "seed": 42,
+  "injected_fail_rate": 0.12,
+  "recoverable_ratio": 0.8,
+  "max_retries": 2,
+  "success": 196,
+  "success_rate": 0.98,
+  "failure_rate": 0.02,
+  "permanent_failures": 4,
+  "transient_failures_unresolved": 0,
+  "total_retry_attempts": 28,
+  "p50_latency_s": 0.0025,
+  "p95_latency_s": 0.0108,
+  "wall_time_s": 0.741,
+  "timestamp": "2026-12-16T22:55:01",
+  "caveat": "故障为客户端注入的模拟故障，用于验证重试机制的容错效果，不代表生产环境网络质量；写进简历须标注「故障注入压测」。"
+}

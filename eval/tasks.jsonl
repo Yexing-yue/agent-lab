@@ -1,0 +1,50 @@
+{"id": "T01", "group": "weather", "variant": "baseline", "question": "成都今天天气怎么样？", "expected_tool": "get_weather", "expected_answer_contains": "成都"}
+{"id": "T02", "group": "weather", "variant": "paraphrase", "question": "帮我查一下上海现在的气温", "expected_tool": "get_weather", "expected_answer_contains": "上海"}
+{"id": "T03", "group": "weather", "variant": "paraphrase", "question": "北京此刻外面天气如何", "expected_tool": "get_weather", "expected_answer_contains": "北京"}
+{"id": "T04", "group": "weather", "variant": "paraphrase", "question": "深圳当前的天气实况，谢谢", "expected_tool": "get_weather", "expected_answer_contains": "深圳"}
+{"id": "T05", "group": "weather", "variant": "paraphrase", "question": "广州今天的温度是多少度", "expected_tool": "get_weather", "expected_answer_contains": "广州"}
+{"id": "T06", "group": "weather", "variant": "paraphrase", "question": "想了解杭州现在的天气状况", "expected_tool": "get_weather", "expected_answer_contains": "杭州"}
+{"id": "T07", "group": "weather", "variant": "paraphrase", "question": "武汉会不会下雨", "expected_tool": "get_weather", "expected_answer_contains": "武汉"}
+{"id": "T08", "group": "weather", "variant": "paraphrase", "question": "西安现在的天气描述是什么", "expected_tool": "get_weather", "expected_answer_contains": "西安"}
+{"id": "T09", "group": "weather", "variant": "paraphrase", "question": "南京当前气温查询", "expected_tool": "get_weather", "expected_answer_contains": "南京"}
+{"id": "T10", "group": "weather", "variant": "paraphrase", "question": "重庆天气，现在", "expected_tool": "get_weather", "expected_answer_contains": "重庆"}
+{"id": "T11", "group": "weather", "variant": "paraphrase", "question": "苏州此刻冷不冷，查下天气", "expected_tool": "get_weather", "expected_answer_contains": "苏州"}
+{"id": "T12", "group": "weather", "variant": "paraphrase", "question": "天津今日天气实况", "expected_tool": "get_weather", "expected_answer_contains": "天津"}
+{"id": "T13", "group": "weather", "variant": "paraphrase", "question": "长沙的天气情况给一下", "expected_tool": "get_weather", "expected_answer_contains": "长沙"}
+{"id": "T14", "group": "weather", "variant": "missing_param", "question": "天气怎么样？", "expected_tool": "get_weather", "expected_answer_contains": "城市"}
+{"id": "T15", "group": "weather", "variant": "missing_param", "question": "查一下今天的气温", "expected_tool": "get_weather", "expected_answer_contains": "城市"}
+{"id": "T16", "group": "web", "variant": "baseline", "question": "抓取 https://example.com 页面的标题", "expected_tool": "fetch_web", "expected_answer_contains": "example.com"}
+{"id": "T17", "group": "web", "variant": "paraphrase", "question": "帮我看看 https://example.org 这个网页的 title", "expected_tool": "fetch_web", "expected_answer_contains": "example.org"}
+{"id": "T18", "group": "web", "variant": "paraphrase", "question": "打开 https://example.net 并读出标题", "expected_tool": "fetch_web", "expected_answer_contains": "example.net"}
+{"id": "T19", "group": "web", "variant": "paraphrase", "question": "https://www.python.org 首页的 title 是什么", "expected_tool": "fetch_web", "expected_answer_contains": "www.python.org"}
+{"id": "T20", "group": "web", "variant": "paraphrase", "question": "取一下 https://docs.python.org 页面的标题文本", "expected_tool": "fetch_web", "expected_answer_contains": "docs.python.org"}
+{"id": "T21", "group": "web", "variant": "paraphrase", "question": "读取 https://example.com 页面标题", "expected_tool": "fetch_web", "expected_answer_contains": "example.com"}
+{"id": "T22", "group": "web", "variant": "paraphrase", "question": "那个例子域名 https://example.org 的网页标题给我", "expected_tool": "fetch_web", "expected_answer_contains": "example.org"}
+{"id": "T23", "group": "web", "variant": "paraphrase", "question": "请抓取 https://example.net 并提取 title 标签内容", "expected_tool": "fetch_web", "expected_answer_contains": "example.net"}
+{"id": "T24", "group": "web", "variant": "paraphrase", "question": "我想知道 https://www.python.org 的页面标题", "expected_tool": "fetch_web", "expected_answer_contains": "www.python.org"}
+{"id": "T25", "group": "web", "variant": "paraphrase", "question": "把 https://docs.python.org 的 title 抓出来", "expected_tool": "fetch_web", "expected_answer_contains": "docs.python.org"}
+{"id": "T26", "group": "web", "variant": "paraphrase", "question": "网页 https://example.com 的标题叫什么", "expected_tool": "fetch_web", "expected_answer_contains": "example.com"}
+{"id": "T27", "group": "web", "variant": "paraphrase", "question": "帮我 fetch 一下 https://example.org 的 title", "expected_tool": "fetch_web", "expected_answer_contains": "example.org"}
+{"id": "T28", "group": "web", "variant": "paraphrase", "question": "获取 https://example.net 首页标题", "expected_tool": "fetch_web", "expected_answer_contains": "example.net"}
+{"id": "T29", "group": "web", "variant": "missing_param", "question": "抓个网页标题", "expected_tool": "fetch_web", "expected_answer_contains": "URL"}
+{"id": "T30", "group": "web", "variant": "missing_param", "question": "帮我读一下某个网页的 title，链接待会给你", "expected_tool": "fetch_web", "expected_answer_contains": "URL"}
+{"id": "T31", "group": "files", "variant": "baseline", "question": "在本地目录里找出包含 HPWL 的文件", "expected_tool": "search_files", "expected_answer_contains": "HPWL"}
+{"id": "T32", "group": "files", "variant": "paraphrase", "question": "检索仓库中哪个文件写了 Function Calling", "expected_tool": "search_files", "expected_answer_contains": "Function Calling"}
+{"id": "T33", "group": "files", "variant": "paraphrase", "question": "帮我找一下出现 pytest 这个关键字的文件", "expected_tool": "search_files", "expected_answer_contains": "pytest"}
+{"id": "T34", "group": "files", "variant": "paraphrase", "question": "哪些文本文件里有 OPENAI_API_KEY", "expected_tool": "search_files", "expected_answer_contains": "OPENAI_API_KEY"}
+{"id": "T35", "group": "files", "variant": "paraphrase", "question": "查一下代码里哪里提到了指数退避", "expected_tool": "search_files", "expected_answer_contains": "指数退避"}
+{"id": "T36", "group": "files", "variant": "paraphrase", "question": "在项目中搜索 tool_call_id 出现在哪些文件", "expected_tool": "search_files", "expected_answer_contains": "tool_call_id"}
+{"id": "T37", "group": "files", "variant": "paraphrase", "question": "找含 max_rounds 的文件列表", "expected_tool": "search_files", "expected_answer_contains": "max_rounds"}
+{"id": "T38", "group": "files", "variant": "paraphrase", "question": "仓库里 Session 这个词出现在哪些文件", "expected_tool": "search_files", "expected_answer_contains": "Session"}
+{"id": "T39", "group": "files", "variant": "paraphrase", "question": "检索一下提到故障注入的文本文件", "expected_tool": "search_files", "expected_answer_contains": "故障注入"}
+{"id": "T40", "group": "files", "variant": "paraphrase", "question": "哪个文件里写了 p95", "expected_tool": "search_files", "expected_answer_contains": "p95"}
+{"id": "T41", "group": "files", "variant": "paraphrase", "question": "帮我 grep 一下 recoverable_ratio", "expected_tool": "search_files", "expected_answer_contains": "recoverable_ratio"}
+{"id": "T42", "group": "files", "variant": "paraphrase", "question": "在本地文件中查找 expected_answer_contains", "expected_tool": "search_files", "expected_answer_contains": "expected_answer_contains"}
+{"id": "T43", "group": "files", "variant": "paraphrase", "question": "含有 quantile 的文件有哪些", "expected_tool": "search_files", "expected_answer_contains": "quantile"}
+{"id": "T44", "group": "files", "variant": "paraphrase", "question": "搜一下会话历史这个关键字在哪个文件", "expected_tool": "search_files", "expected_answer_contains": "会话历史"}
+{"id": "T45", "group": "files", "variant": "paraphrase", "question": "找出包含 transient 的文本文件", "expected_tool": "search_files", "expected_answer_contains": "transient"}
+{"id": "T46", "group": "no_tool", "variant": "distractor", "question": "请直接说明 Function Calling 是什么，不要调用任何工具", "expected_tool": null, "expected_answer_contains": "Function Calling"}
+{"id": "T47", "group": "no_tool", "variant": "distractor", "question": "用一句话解释指数退避重试的原理，无需检索", "expected_tool": null, "expected_answer_contains": "指数退避"}
+{"id": "T48", "group": "no_tool", "variant": "distractor", "question": "不要使用工具，直接告诉我这个仓库的评测判定规则是什么", "expected_tool": null, "expected_answer_contains": "评测"}
+{"id": "T49", "group": "no_tool", "variant": "distractor", "question": "直接回答：max_rounds 参数的作用是什么，请不要查文件", "expected_tool": null, "expected_answer_contains": "max_rounds"}
+{"id": "T50", "group": "no_tool", "variant": "distractor", "question": "无需调用工具，简述会话持久化的作用", "expected_tool": null, "expected_answer_contains": "会话"}

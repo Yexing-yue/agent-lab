@@ -34,7 +34,11 @@ agent-lab/
 │   └── __main__.py            # CLI 单次提问
 ├── eval/
 │   ├── tasks.sample.jsonl     # 5 条格式样例（不可用于产出简历数字）
-│   └── run_eval.py            # 产出 metrics.json
+│   ├── tasks.jsonl            # 50 条自建任务集（3 工具各 15 + 5 条无工具干扰）
+│   ├── validate_tasks.py      # 评测集体检：分层、变体、判定串真实性（只读）
+│   ├── run_eval.py            # 产出 metrics.json；每条任务独立临时会话
+│   ├── analyze.py             # 离线失败归因 + 优化前后对比
+│   └── apply_description.py   # 工具描述 v1/v2 切换，保证 A/B 唯一变量
 ├── bench/
 │   └── run_bench.py           # 故障注入 A/B 压测，产出 result_*.json
 ├── tests/                     # 不依赖网络与密钥的单元测试
@@ -78,6 +82,10 @@ python bench/run_bench.py --mode retry    --rounds 200 --fail-rate 0.12 --seed 4
 
 # 3) 自建评测集（先把 tasks.sample.jsonl 扩充为 eval/tasks.jsonl）
 python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics.json
+
+# 4) 评测集体检与离线归因（不消耗 token，运行评测后可用）
+python eval/validate_tasks.py
+python eval/analyze.py --single eval/metrics.json
 ```
 
 产物：`eval/metrics.json`、`bench/result_no_retry.json`、`bench/result_retry.json`。**这三个文件需要你本人运行后生成并提交**，仓库初始状态不含它们。
@@ -122,6 +130,36 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics.json
 ## 7. 安全
 
 `.env` 已在 `.gitignore` 中，**真实 API Key 绝不入库**；仓库只提交 `.env.example`（键名 + 占位值）。若曾误提交密钥，应立即在服务商侧吊销并轮换。
+
+---
+
+## 8. 评测归因与 A/B 优化流程
+
+指标回答「做得怎么样」，归因回答「为什么」，优化前后对比回答「改了什么、是否变好」。本仓库把后两件事拆成不消耗 token 的离线步骤：
+
+```bash
+# 0) 评测集体检（只读：分层、变体覆盖、判定串是否真实存在于仓库）
+python eval/validate_tasks.py
+
+# 1) 基线：工具描述 v1 → 产出基线指标
+python eval/apply_description.py --version v1
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_before.json
+
+# 2) 唯一变量切换：只改 3 处 description，其余代码不动
+python eval/apply_description.py --version v2
+git diff src/tools.py          # 确认 diff 中只有 description
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_after.json
+
+# 3) 离线归因 + 前后对比（不调用模型）
+python eval/analyze.py --before eval/metrics_before.json --after eval/metrics_after.json
+```
+
+要点：
+
+- `run_eval.py` 为每条任务创建独立临时 `Session`，避免 N 条任务共享 `.sessions/default.json` 导致上下文累积、结果不可复现；`per_task` 记录 `actual_tool / rounds / answer`，供归因复盘。
+- `apply_description.py --show` 可查看当前版本并随时回滚，保证 A/B 唯一变量可复现。
+- `analyze.py` 的归因是基于自动判定与答案文本关键词的**启发式分类**，未做人工逐条复核，报告需如实说明。
+- **口径纪律**：`analysis.json` 是归因产物，不是指标来源；简历与报告中的数字只引用 `metrics_*.json` 与 `bench/result_*.json`。
 
 ## License
 
