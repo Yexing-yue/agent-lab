@@ -1,0 +1,57 @@
+{
+  "unique_variable": "answer(..., retriever=LocalRetriever) 是否注入；任务集/工具描述/会话隔离/模型参数均经校验相同",
+  "task_count": 50,
+  "task_source": "eval\\tasks.jsonl",
+  "config": {
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "max_rounds": 4,
+    "timeout_s": 20.0,
+    "max_retries": 2,
+    "base_delay_s": 0.5
+  },
+  "rag_corpus": [
+    "src",
+    "README.md",
+    "requirements.txt",
+    "docs"
+  ],
+  "rag_chunk_count": 122,
+  "corpus_boundary": "仅索引 src/ + README.md + requirements.txt；排除 eval/、traces/、bench/、results/、tests/ 等评测产物，避免答案泄漏",
+  "metrics_off": {
+    "tool_selection_accuracy": 0.96,
+    "task_completion_rate": 0.94,
+    "avg_rounds": 1.86,
+    "max_rounds": 2
+  },
+  "metrics_on": {
+    "tool_selection_accuracy": 0.92,
+    "task_completion_rate": 0.92,
+    "avg_rounds": 1.84,
+    "max_rounds": 2
+  },
+  "delta": {
+    "tool_selection_accuracy": -0.04,
+    "task_completion_rate": -0.02,
+    "avg_rounds": -0.02,
+    "max_rounds": 0
+  },
+  "fixed_ids": [
+    "T19"
+  ],
+  "regressed_ids": [
+    "T15",
+    "T29"
+  ],
+  "tool_selection_changed_ids": [
+    "T15",
+    "T29"
+  ],
+  "conclusion": "RAG 注入在本实验中使指标下降：tool_selection_accuracy -0.0400、task_completion_rate -0.0200（不得表述为提升）",
+  "caveat": "单次运行、N=50 自建任务集、自动判定、非公开 benchmark；未做多次重复与显著性检验，差值可能落在模型采样波动范围内；RAG 语料为仓库内文档，结论不可外推到通用场景",
+  "reproduce": [
+    "python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_off.json",
+    "python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_on.json --rag",
+    "python eval/rag_ab.py"
+  ]
+}

@@ -26,8 +26,15 @@ per_task 额外记录 actual_tool / rounds / answer / question / expected_*，
   - 任务文件名含 sample，或条数 < 20 → 直接退出（样例集不能产出简历数字）；
   - 上述任一约束触发时，不会写出 metrics.json。
 
+【RAG A/B 唯一变量】
+  --rag 打开时，为 answer() 注入 LocalRetriever（上下文层），其余条件完全相同：
+  同一 tasks.jsonl、同一工具描述版本、同样逐任务独立会话、同一模型与参数。
+  检索语料固定为 src/ + README.md + requirements.txt 白名单，
+  不含 eval/、traces/、results/ 等评测产物，避免答案泄漏污染 A/B。
+
 用法（在仓库根目录）：
   python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics.json
+  python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_on.json --rag
 """
 import argparse
 import importlib.util
@@ -62,6 +69,8 @@ def main():
     ap.add_argument("--min-tasks", type=int, default=20)
     ap.add_argument("--trace-dir", default=None,
                     help="可选：为每条任务写一份 JSONL Trace（旁路只读，不改变 Agent 行为）")
+    ap.add_argument("--rag", action="store_true",
+                    help="打开上下文层 RAG 注入；与不传时构成唯一变量 A/B")
     args = ap.parse_args()
 
     tasks_path = Path(args.tasks)
@@ -83,6 +92,11 @@ def main():
     from src.trace import TraceWriter
     cfg_summary = load_config().safe_summary()
     trace_dir = Path(args.trace_dir) if args.trace_dir else None
+    retriever = None
+    if args.rag:
+        from src.rag import LocalRetriever
+        retriever = LocalRetriever(ROOT)
+        print(f"RAG enabled: corpus={retriever.corpus} chunks={len(retriever.chunks)}", flush=True)
 
     tool_hit = solved = 0
     rounds, per_task = [], []
@@ -92,7 +106,7 @@ def main():
             sess = Session(Path(tmpdir) / f"{idx:03d}_{t['id']}.json")
             trace = (TraceWriter(trace_dir / f"{idx:03d}_{t['id']}.jsonl", task_id=t["id"])
                      if trace_dir else None)
-            r = answer(t["question"], session=sess, trace=trace)
+            r = answer(t["question"], session=sess, trace=trace, retriever=retriever)
 
             expected_tool = t.get("expected_tool")
             actual_tool = r.get("tool")
@@ -129,6 +143,9 @@ def main():
         "criteria": "工具名完全匹配，且最终答案包含 expected_answer_contains（大小写不敏感）；自动判定，未做人工复核",
         "session_isolation": "每条任务使用独立临时 Session 文件，仅含 system prompt 与本任务问题",
         "trace_enabled": bool(trace_dir),
+        "rag_enabled": args.rag,
+        "rag_corpus": retriever.corpus if retriever else None,
+        "rag_chunk_count": len(retriever.chunks) if retriever else 0,
         "caveat": "自建任务集，非公开 benchmark；结果依赖模型版本与调用日期，复现需记录环境。",
     }
     out = Path(args.out)

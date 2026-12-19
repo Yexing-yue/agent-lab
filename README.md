@@ -46,8 +46,12 @@ agent-lab/
 │   ├── fill_report.py         # 从真实产物自动渲染 results/report.md
 │   ├── run_full_eval.py       # 一键编排：体检→v1→v2→归因→报告（需 API key）
 │   ├── rag_eval.py            # 离线测量 RAG 检索命中率 / MRR（零 token）
+│   ├── rag_ab.py              # RAG 开/关唯一变量 A/B 离线对比（零 token）
 │   ├── trace_report.py        # 离线统计 Trace 事件流（零 token）
 │   ├── rag_metrics.json       # RAG 检索质量产物
+│   ├── rag_ab.json            # RAG A/B 对比与诚实结论产物
+│   ├── metrics_rag_off.json   # A/B 关闭组（真实模型调用）
+│   ├── metrics_rag_on.json    # A/B 开启组（真实模型调用）
 │   └── trace_summary.json     # Trace 观测指标产物
 ├── bench/
 │   └── run_bench.py           # 故障注入 A/B 压测，产出 result_*.json
@@ -109,6 +113,11 @@ python eval/trace_report.py --trace-dir traces --out eval/trace_summary.json
 
 # 7) 真实运行并生成 Trace 事件流（需 API key）
 python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_traced.json --trace-dir traces
+
+# 8) RAG 开/关唯一变量 A/B（需 API key，两条各 50 次调用）
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_off.json
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_on.json --rag
+python eval/rag_ab.py
 ```
 
 产物：`bench/result_no_retry.json`、`bench/result_retry.json`、`eval/metrics_before.json`、`eval/metrics_after.json`、`eval/analysis.json`、`results/report.md`、`results/coverage.txt`。**指标类文件需要运行后生成并提交**，仓库初始状态不含它们；`fill_report.py` 会从这些真实产物渲染报告，缺失项自动留占位，不会手填数字。
@@ -140,7 +149,7 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_traced.json 
 
 ---
 
-## 6. 已知局限
+## 6. 已知局限（面试主动讲）
 
 - `get_weather` / `fetch_web` 依赖外部公开服务，离线或超时会返回明确错误；评测应在网络稳定时运行并记录失败样本。
 - 自建评测集存在便利样本偏差，只能称「自建任务集」，**不能称「标准 benchmark」**。
@@ -196,6 +205,8 @@ python eval/analyze.py --before eval/metrics_before.json --after eval/metrics_af
 | `eval/analysis.json` | `analyze.py` 离线归因 |
 | `eval/rag_metrics.json` | `rag_eval.py` 离线检索命中率测量（零 token） |
 | `eval/trace_summary.json` | `trace_report.py` 离线统计 Trace 事件流（零 token） |
+| `eval/metrics_rag_off.json`、`eval/metrics_rag_on.json` | `run_eval.py` 两次真实模型调用（第 3 节第 8 组命令） |
+| `eval/rag_ab.json` | `rag_ab.py` 离线唯一变量对比（零 token） |
 | `results/report.md` | `fill_report.py` 自动渲染 |
 
 密钥只从环境变量 / `.env` 读取，`.env` 已被忽略；评测脚本缺 key 时直接退出，不产出模拟数据。
@@ -229,6 +240,8 @@ python eval/trace_report.py --trace-dir traces --out eval/trace_summary.json
 
 接入方式不是注册第 4 个工具，而是 `answer(..., retriever=LocalRetriever(root))` 在 `session.append("user", question)` 之前插入一条 `system` 消息。若兼容服务不接受多条 system 消息，可改为拼进 user 消息，闭合逻辑无需改动。
 
+**语料边界（防评测集泄漏）**：`LocalRetriever` 默认只索引 `src/`、`README.md`、`requirements.txt`、`docs/` 白名单，绝不索引 `eval/`、`traces/`、`bench/`、`results/`、`tests/`。原因：`tasks.jsonl` 含判定串、`metrics*.json` 的 `per_task` 含真实答案、`traces/*.jsonl` 含完整事件流，若被检索，RAG 等于把答案送进 messages。由 `tests/test_rag.py::test_default_corpus_excludes_eval_artifacts` 锁住该边界。未设边界时 `hit_rate@3=1.0` 属自证循环，已作废。
+
 ### MCP（协议层）
 
 手写最小 JSON-RPC 2.0，支持 `initialize` / `tools/list` / `tools/call`；`ToolRegistry` 把 `TOOL_SCHEMAS` 与 `dispatch` 包成协议资源，`MCPClient.openai_tools()` 再转回 OpenAI function calling 格式，由 `tests/test_mcp.py` 断言两者**完全一致**——这正是「协议层不改变发给模型的工具定义」的证据。
@@ -243,10 +256,26 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python -m src.mcp_server
 
 ### 本层新增的口径局限（写进报告 / 面试主动讲）
 
-- `rag_metrics.json` 测的是**检索命中率**，不是生成质量；查询集与语料均来自本仓库，判定串多为问题中的精确术语，因此命中率偏高，不能与公开 RAG benchmark 比较。
+- `rag_metrics.json` 测的是**检索命中率**，不是生成质量；以任务原问题为查询时 `hit_rate@3=0.2667`、`mrr=0.1556`（122 chunks），明显低于用精确术语作查询的 0.867，说明词频检索对自然语言问题召回有限，不能与公开 RAG benchmark 比较。
 - 词频检索不做语义召回，同义改写命中率有限；换 embedding 检索需引入外部依赖并重新定义可复现口径。
 - `trace_summary.json` 的延迟数值只在本实验环境内有意义；Trace 是旁路观测，不参与决策，因此不能据此声称「优化后更快」。
 - MCP 实现只覆盖工具相关三类方法与 stdio 传输，未实现 resources / prompts / 鉴权，属最小协议演示而非完整 SDK。
+
+---
+
+## 10. RAG 开/关 A/B（负结果，不得改写为提升）
+
+唯一变量：是否向 `answer()` 注入 `retriever`。`rag_ab.py` 会逐项校验两份 metrics 的 `task_count`、任务 id 序列、`task_source`、`config` 与 `rag_enabled` 标记，任一不同即拒绝出结论。
+
+| 指标 | 关闭组 | 开启组 | 差值 |
+|---|---|---|---|
+| tool_selection_accuracy | 0.96 | 0.92 | −0.04 |
+| task_completion_rate | 0.94 | 0.92 | −0.02 |
+| avg_rounds | 1.86 | 1.84 | −0.02 |
+
+`fixed=['T19']`、`regressed=['T15','T29']`。**结论：朴素 RAG 注入在本实验中降低了准确率与完成率**，因此保持默认关闭、不进入既有基线链路。可能原因是检索上下文里的「需注明来源」指令干扰工具选择与答案格式，也可能是模型采样波动——未做归因实验验证，如实记为未验证假设。
+
+这是单次 N=50 自建任务集实验，未做重复与显著性检验；差值可能落在随机波动范围内。面试主动讲这个负结果，比声称「RAG 优化了效果」更稳：它证明会做唯一变量实验、会守语料边界、也不会把单次波动包装成结论。
 
 ## License
 

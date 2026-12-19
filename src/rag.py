@@ -16,6 +16,14 @@
      算 recall@k / hit_rate@k / mrr，不靠"感觉效果不错"。
   代价：不做语义召回，同义改写命中率有限 —— 写进报告局限，不掩饰。
 
+【语料边界：防止评测集泄漏】
+  只索引「公开资料」白名单（src/、README.md、requirements.txt、docs/），
+  绝不索引 eval/、tests/、traces/、bench/、results/ 等评测与测量产物。
+  原因：tasks.jsonl 含 expected_answer_contains，metrics*.json 的 per_task
+  含真实 answer，traces/*.jsonl 含完整事件流；若被检索，RAG 等于把答案
+  直接送进 messages，A/B 结果失去意义（数据泄漏）。这是评测方法论问题，
+  不是性能优化。默认白名单即生效，无需调用方传参。
+
 【三步】
   _build()  按固定行数切块，中文按字、英文数字按词切 token，建倒排；
   retrieve() 用 idf 加权的词频打分（BM25 的简化形式），返回 top-k；
@@ -30,6 +38,9 @@ from pathlib import Path
 
 EXTS = {".md", ".py", ".txt", ".json", ".jsonl", ".yml", ".yaml"}
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".pytest_cache"}
+# 语料白名单：只把这些顶层路径当作「可给 Agent 参考的资料」。
+# 任何评测集 / 指标 / Trace / 压测结果都不在索引范围内。
+DEFAULT_CORPUS = ("src", "README.md", "requirements.txt", "docs")
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]")
 
 
@@ -40,20 +51,34 @@ def tokenize(text: str) -> list[str]:
 
 class LocalRetriever:
     def __init__(self, root: Path | str = ".", *, chunk_lines: int = 12,
-                 max_chars: int = 1200):
+                 max_chars: int = 1200, corpus: tuple[str, ...] | list[str] | None = None):
         self.root = Path(root).resolve()
         self.chunk_lines = chunk_lines
         self.max_chars = max_chars
+        self.corpus = list(corpus if corpus is not None else DEFAULT_CORPUS)
         self.chunks: list[dict] = []
         self._df: Counter = Counter()
         self._build()
 
+    def _iter_files(self):
+        """只遍历白名单顶层路径；目录递归，单文件直接读取。"""
+        for name in self.corpus:
+            target = self.root / name
+            if target.is_dir():
+                candidates = sorted(target.rglob("*"))
+            elif target.is_file():
+                candidates = [target]
+            else:
+                continue  # docs/ 等可选目录不存在时静默跳过
+            for path in candidates:
+                if not path.is_file() or any(p in SKIP_DIRS for p in path.parts):
+                    continue
+                if path.suffix.lower() not in EXTS:
+                    continue
+                yield path
+
     def _build(self) -> None:
-        for path in sorted(self.root.rglob("*")):
-            if not path.is_file() or any(p in SKIP_DIRS for p in path.parts):
-                continue
-            if path.suffix.lower() not in EXTS:
-                continue
+        for path in self._iter_files():
             try:
                 lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
             except OSError:

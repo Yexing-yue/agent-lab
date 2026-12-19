@@ -84,6 +84,18 @@ def main():
     mb = load("eval/metrics_before.json")
     ma = load("eval/metrics_after.json")
     an = load("eval/analysis.json")
+    ab = load("eval/rag_ab.json")
+    ragm = load("eval/rag_metrics.json")
+
+    rag_line = None
+    if ab:
+        d = ab["delta"]
+        rag_line = (f"RAG 开/关唯一变量 A/B（{ab['task_count']} 条）："
+                    f"tool_selection_accuracy `{ab['metrics_off']['tool_selection_accuracy']}` → "
+                    f"`{ab['metrics_on']['tool_selection_accuracy']}`（{d['tool_selection_accuracy']:+.2f}）、"
+                    f"task_completion_rate `{ab['metrics_off']['task_completion_rate']}` → "
+                    f"`{ab['metrics_on']['task_completion_rate']}`（{d['task_completion_rate']:+.2f}）。"
+                    f"{ab['conclusion']}")
 
     model = PENDING
     for m in (ma, mb):
@@ -226,6 +238,9 @@ def main():
     A("")
     A(f"「注入 12% 请求故障的 200 轮压测中，启用指数退避重试后失败率由 {pct(fr_no)} 降至 {pct(fr_re)}（同 seed、故障注入而非生产统计），代价为 P95 上升约 {ratio} 倍；{eval_sentence}」")
     A("")
+    if rag_line:
+        A(f"**RAG A/B（负结果，不得改写为提升）**：{rag_line} 依据该结果，RAG 注入保持默认关闭，不进入既有基线链路。")
+        A("")
     A("## 7. 局限（不可省略）")
     A("")
     A("- 故障注入 ≠ 生产环境网络质量，延迟数值只在本实验环境内有意义；压测用模拟请求验证重试机制，不消耗 token，不是 Agent 真实链路表现。")
@@ -239,7 +254,8 @@ def main():
     A(f"- **评测口径局限**：必要参数缺失类任务（4 条）仍强制要求 `expected_tool`，模型选择向用户追问城市名 / URL 而不调用工具，会被自动判定归为 `no_tool_call` 并计为失败；这属于合理的交互行为，不是工具选择错误。AFTER 仍失败样例的归因分布：`{fail_reasons if fail_reasons else PENDING}`（来源 `analysis.json` 的 `failure_samples_after`）。")
     A("- A/B 优化的唯一变量仅为 3 处工具 description，样本 N=50、单次运行，+0.04 的差异可能落在随机波动范围内；未做多次重复实验与显著性检验。")
     A("- 三层扩展（Trace / RAG / MCP）默认关闭，既有 `metrics_before/after.json` 基线不受影响；`eval/trace_summary.json` 的 `rag_hit_chunks=0` 即为本次评测未启用 RAG 的证据，不能据此声称 RAG 参与了优化。")
-    A("- `eval/rag_metrics.json` 测的是检索命中率而非生成质量；查询集与语料均来自本仓库，判定串多为问题内精确术语，命中率偏高，不能与公开 RAG benchmark 比较；词频检索不做语义召回。")
+    A(f"- `eval/rag_metrics.json` 测的是检索命中率而非生成质量；以任务原问题为查询，`hit_rate@3={ragm.get('hit_rate@3', PENDING) if ragm else PENDING}`、`mrr={ragm.get('mrr', PENDING) if ragm else PENDING}`。语料已限定为 `src/` + `README.md` + `requirements.txt` 白名单，**排除 `eval/`、`traces/`、`bench/`、`results/`、`tests/`**，否则 `tasks.jsonl` 的判定串与 `metrics*.json` 的答案会被检索、造成评测集泄漏；早期未设边界时的 `hit_rate@3=1.0` 属自证循环，已作废。词频检索不做语义召回，自然语言问题的命中率明显低于精确术语查询。")
+    A("- RAG A/B 为单次 N=50 实验且结果为**负**：注入后准确率与完成率均下降，`eval/rag_ab.json` 的 `delta` 为负；下降可能来自检索片段中的「需注明来源」指令干扰工具选择与答案格式，也可能是模型采样波动，未做归因实验验证，不得表述为「RAG 优化了效果」。")
     A("- Trace 是旁路观测、不参与决策，`trace_summary.json` 的延迟数值只在本实验环境内有意义；MCP 实现仅覆盖 `initialize`/`tools/list`/`tools/call` 与 stdio 传输，属最小协议演示而非完整 SDK。")
     A("")
     A("评测集构造规则：按 3 个工具各 15 条 + 5 条无工具干扰任务分层；覆盖同义改写（38 条）、必要参数缺失（4 条）与基线（3 条）；**先写判定串再写问题**；`files` 组 15 个判定串已用真实 `search_files` 验证在仓库中存在（`python eval/validate_tasks.py`）。")
@@ -251,12 +267,16 @@ def main():
     A("3. `copy .env.example .env`（Windows）并填 `OPENAI_API_KEY`、`OPENAI_MODEL`、`OPENAI_BASE_URL`")
     A("4. 执行第 3 节全部命令，或直接 `python eval/run_full_eval.py`")
     A("5. 对照 `bench/result_*.json`、`eval/metrics_*.json` 与 `eval/analysis.json` 核对本报告第 4 节数字")
+    A("6. `python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_rag_off.json` → "
+      "`--out eval/metrics_rag_on.json --rag` → `python eval/rag_ab.py`，核对 `eval/rag_ab.json`")
     A("")
-    A("## 9. 面试口径（三句必背）")
+    A("## 9. 面试口径（四句必背）")
     A("")
     A("- 「这是故障注入压测，验证重试机制，不是生产网络统计。」")
     A("- 「判定是自动的：工具名完全匹配 + 答案包含判定串，50 条自建任务，每条独立会话。」")
     A(f"- 「故障分可重试与不可重试两类，所以启用重试后仍有约 {pct(fr_re)} 失败。」")
+    if ab:
+        A("- 「RAG 我做了开/关 A/B，结果是负的：准确率与完成率都下降，所以保持默认关闭；语料也做了白名单，避免检索到评测集本身。」")
 
     out = ROOT / "results" / "report.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")

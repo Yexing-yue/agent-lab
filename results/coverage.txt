@@ -7,9 +7,9 @@ src\client.py         112     63    44%
 src\config.py          48     11    77%
 src\mcp.py            106     23    78%
 src\mcp_server.py       4      4     0%
-src\rag.py             64      5    92%
+src\rag.py             76      5    93%
 src\session.py         30      0   100%
 src\tools.py           72     26    64%
 src\trace.py           42      0   100%
 ---------------------------------------
-TOTAL                 583    174    70%
+TOTAL                 595    174    71%

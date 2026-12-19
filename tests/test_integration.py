@@ -51,7 +51,7 @@ def test_three_layers_enabled(monkeypatch, tmp_path):
     sess = Session(tmp_path / "session.json")
     try:
         r = answer("仓库里 HPWL 相关内容在哪", session=sess, client=make_client(docs),
-                   trace=trace, retriever=LocalRetriever(docs, chunk_lines=2),
+                   trace=trace, retriever=LocalRetriever(docs, chunk_lines=2, corpus=["eda.md"]),
                    tool_schemas=mcp.openai_tools(), tool_dispatch=mcp.call_tool)
     finally:
         mcp.close()

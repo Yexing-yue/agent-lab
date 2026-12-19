@@ -1,10 +1,10 @@
 {
   "query_count": 15,
-  "chunk_count": 394,
+  "chunk_count": 122,
   "k": 3,
-  "hit_rate@3": 1.0,
-  "mrr": 1.0,
-  "avg_hit_chunks_per_query": 2.47,
+  "hit_rate@3": 0.2667,
+  "mrr": 0.1556,
+  "avg_hit_chunks_per_query": 0.27,
   "criteria": "top-k 片段包含 expected_answer_contains 即命中（大小写不敏感）；自动判定，仅测检索不测生成",
   "retriever": "LocalRetriever：按行切片 + idf 加权词频，零向量库、零 embedding 调用",
   "caveat": "自建任务集与仓库内语料，非公开 benchmark；词频检索对同义改写召回有限",
@@ -12,131 +12,131 @@
     {
       "id": "T31",
       "needle": "HPWL",
-      "rank": 1,
+      "rank": 3,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\apply_description.py"
+        "src\\tools.py",
+        "src\\trace.py",
+        "src\\rag.py"
       ]
     },
     {
       "id": "T32",
       "needle": "Function Calling",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json"
+        "src\\rag.py",
+        "src\\tools.py",
+        "README.md"
       ]
     },
     {
       "id": "T33",
       "needle": "pytest",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json",
-        "eval\\tasks.jsonl"
+        "src\\tools.py",
+        "README.md",
+        "README.md"
       ]
     },
     {
       "id": "T34",
       "needle": "OPENAI_API_KEY",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json"
+        "src\\trace.py",
+        "README.md",
+        "src\\tools.py"
       ]
     },
     {
       "id": "T35",
       "needle": "指数退避",
-      "rank": 1,
+      "rank": 2,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json",
-        "eval\\metrics_before.json"
+        "src\\trace.py",
+        "README.md",
+        "README.md"
       ]
     },
     {
       "id": "T36",
       "needle": "tool_call_id",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json",
-        "eval\\metrics_after.json"
+        "src\\trace.py",
+        "src\\tools.py",
+        "README.md"
       ]
     },
     {
       "id": "T37",
       "needle": "max_rounds",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json",
-        "eval\\metrics_before.json"
+        "src\\tools.py",
+        "src\\tools.py",
+        "src\\rag.py"
       ]
     },
     {
       "id": "T38",
       "needle": "Session",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json"
+        "README.md",
+        "src\\trace.py",
+        "README.md"
       ]
     },
     {
       "id": "T39",
       "needle": "故障注入",
-      "rank": 1,
+      "rank": 2,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json",
-        "results\\report.md"
+        "README.md",
+        "README.md",
+        "README.md"
       ]
     },
     {
       "id": "T40",
       "needle": "p95",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json"
+        "src\\trace.py",
+        "README.md",
+        "README.md"
       ]
     },
     {
       "id": "T41",
       "needle": "recoverable_ratio",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json",
-        "eval\\metrics_after.json"
+        "README.md",
+        "README.md",
+        "README.md"
       ]
     },
     {
       "id": "T42",
       "needle": "expected_answer_contains",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\tasks.jsonl",
-        "eval\\apply_description.py"
+        "src\\tools.py",
+        "README.md",
+        "src\\tools.py"
       ]
     },
     {
       "id": "T43",
       "needle": "quantile",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json",
-        "eval\\tasks.jsonl"
+        "src\\rag.py",
+        "README.md",
+        "src\\trace.py"
       ]
     },
     {
@@ -144,19 +144,19 @@
       "needle": "会话历史",
       "rank": 1,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_after.json",
-        "eval\\metrics_before.json"
+        "src\\session.py",
+        "README.md",
+        "src\\trace.py"
       ]
     },
     {
       "id": "T45",
       "needle": "transient",
-      "rank": 1,
+      "rank": 0,
       "top_paths": [
-        "eval\\tasks.jsonl",
-        "eval\\metrics_before.json",
-        "eval\\metrics_after.json"
+        "src\\tools.py",
+        "README.md",
+        "src\\rag.py"
       ]
     }
   ]
