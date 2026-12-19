@@ -140,7 +140,7 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_traced.json 
 
 ---
 
-## 6. 已知局限（面试主动讲）
+## 6. 已知局限
 
 - `get_weather` / `fetch_web` 依赖外部公开服务，离线或超时会返回明确错误；评测应在网络稳定时运行并记录失败样本。
 - 自建评测集存在便利样本偏差，只能称「自建任务集」，**不能称「标准 benchmark」**。
