@@ -30,7 +30,11 @@ agent-lab/
 │   ├── client.py              # 流式 / 超时 / 指数退避重试
 │   ├── session.py             # JSON 文件会话持久化
 │   ├── tools.py               # 3 个工具的 Schema 与实现
-│   ├── agent.py               # 主循环 + answer(question) 评测接口
+│   ├── agent.py               # 主循环 + answer(question) 评测接口（三层可插拔扩展）
+│   ├── trace.py               # 观测层：JSONL 结构化事件流
+│   ├── rag.py                 # 上下文层：本地切片 + 词频检索 + 片段回灌
+│   ├── mcp.py                 # 协议层：最小 JSON-RPC / MCP 工具注册表与客户端
+│   ├── mcp_server.py          # stdio 版 MCP 服务入口
 │   └── __main__.py            # CLI 单次提问
 ├── eval/
 │   ├── tasks.sample.jsonl     # 5 条格式样例（不可用于产出简历数字）
@@ -40,7 +44,11 @@ agent-lab/
 │   ├── analyze.py             # 离线失败归因 + 优化前后对比
 │   ├── apply_description.py   # 工具描述 v1/v2 切换，保证 A/B 唯一变量
 │   ├── fill_report.py         # 从真实产物自动渲染 results/report.md
-│   └── run_full_eval.py       # 一键编排：体检→v1→v2→归因→报告（需 API key）
+│   ├── run_full_eval.py       # 一键编排：体检→v1→v2→归因→报告（需 API key）
+│   ├── rag_eval.py            # 离线测量 RAG 检索命中率 / MRR（零 token）
+│   ├── trace_report.py        # 离线统计 Trace 事件流（零 token）
+│   ├── rag_metrics.json       # RAG 检索质量产物
+│   └── trace_summary.json     # Trace 观测指标产物
 ├── bench/
 │   └── run_bench.py           # 故障注入 A/B 压测，产出 result_*.json
 ├── tests/                     # 不依赖网络与密钥的单元测试
@@ -94,6 +102,13 @@ python eval/analyze.py --single eval/metrics.json
 # 5) 一键完整评测 + 自动渲染报告（需 API key，见第 8 节）
 python eval/run_full_eval.py
 python eval/fill_report.py
+
+# 6) 三层扩展的离线测量（不需密钥、不消耗 token，见第 9 节）
+python eval/rag_eval.py --out eval/rag_metrics.json
+python eval/trace_report.py --trace-dir traces --out eval/trace_summary.json
+
+# 7) 真实运行并生成 Trace 事件流（需 API key）
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_traced.json --trace-dir traces
 ```
 
 产物：`bench/result_no_retry.json`、`bench/result_retry.json`、`eval/metrics_before.json`、`eval/metrics_after.json`、`eval/analysis.json`、`results/report.md`、`results/coverage.txt`。**指标类文件需要运行后生成并提交**，仓库初始状态不含它们；`fill_report.py` 会从这些真实产物渲染报告，缺失项自动留占位，不会手填数字。
@@ -179,9 +194,59 @@ python eval/analyze.py --before eval/metrics_before.json --after eval/metrics_af
 | `results/coverage.txt` | `python -m coverage report > results/coverage.txt` |
 | `eval/metrics_before.json`、`eval/metrics_after.json` | `run_full_eval.py` 第 3、5 步（真实模型调用） |
 | `eval/analysis.json` | `analyze.py` 离线归因 |
+| `eval/rag_metrics.json` | `rag_eval.py` 离线检索命中率测量（零 token） |
+| `eval/trace_summary.json` | `trace_report.py` 离线统计 Trace 事件流（零 token） |
 | `results/report.md` | `fill_report.py` 自动渲染 |
 
 密钥只从环境变量 / `.env` 读取，`.env` 已被忽略；评测脚本缺 key 时直接退出，不产出模拟数据。
+
+---
+
+## 9. 三层扩展：Trace / RAG / MCP
+
+三者改的是链路的**不同层**，主循环逻辑一行未变。`answer()` 新增四个可缺省参数：`trace` / `retriever` / `tool_schemas` / `tool_dispatch`，**不传时与扩展前逐行等价**，由 `tests/test_integration.py::test_default_behavior_unchanged` 验证，保证既有 `metrics_before/after.json` 基线仍可比。
+
+| 层 | 模块 | 改的是什么 | 面试说法 |
+|---|---|---|---|
+| 观测层 | `src/trace.py` | 旁路只读，把每轮事件写成 JSONL | 让归因从「猜答案文本」变成「读结构化事件」；ReAct 的可观测性落地 |
+| 上下文层 | `src/rag.py` | 请求**前**把检索片段拼进 `messages` | RAG 不是给模型加知识，是改这一次请求的上下文；与 Function Calling 分属两层 |
+| 协议层 | `src/mcp.py` | 工具清单与调用改走 JSON-RPC | MCP 是协议层，不影响闭环逻辑；不能说「用了 MCP 所以更聪明」 |
+
+### Trace（观测层）
+
+六类事件：`run_start` / `rag` / `llm_request` / `llm_response` / `tool_execution` / `run_end`。不记录 api_key，`messages` 只记条数摘要。`eval/trace_report.py` 统计工具失败率、LLM 与工具各自的 P50/P95、达到轮数上限的任务数——这些是 `analyze.py` 靠答案文本无法回答的。
+
+```bash
+python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics_traced.json --trace-dir traces
+python eval/trace_report.py --trace-dir traces --out eval/trace_summary.json
+```
+
+`traces/` 是运行产物（已忽略），只提交汇总 `eval/trace_summary.json`。
+
+### RAG（上下文层）
+
+`LocalRetriever` 按固定行数切块，中文按字、英文数字按词切 token，用 idf 加权词频打分（BM25 简化形式），`build_context()` 拼出带 `[来源 path#chunkN]` 标注的上下文。零 embedding 调用、零向量库、完全可复现；`eval/rag_eval.py` 用 15 个自建判定串自动测量 `hit_rate@k` 与 `mrr`，**不靠感觉评价检索质量**。
+
+接入方式不是注册第 4 个工具，而是 `answer(..., retriever=LocalRetriever(root))` 在 `session.append("user", question)` 之前插入一条 `system` 消息。若兼容服务不接受多条 system 消息，可改为拼进 user 消息，闭合逻辑无需改动。
+
+### MCP（协议层）
+
+手写最小 JSON-RPC 2.0，支持 `initialize` / `tools/list` / `tools/call`；`ToolRegistry` 把 `TOOL_SCHEMAS` 与 `dispatch` 包成协议资源，`MCPClient.openai_tools()` 再转回 OpenAI function calling 格式，由 `tests/test_mcp.py` 断言两者**完全一致**——这正是「协议层不改变发给模型的工具定义」的证据。
+
+两种传输：`InProcessTransport`（零子进程，单测用）与 `StdioTransport`（真实启动 `python -m src.mcp_server` 子进程、按行收发 JSON-RPC）。
+
+```bash
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python -m src.mcp_server
+```
+
+三层同时开启的端到端回环见 `tests/test_integration.py::test_three_layers_enabled`：注入假 LLMClient 跑完整主循环，不触网、不消耗 token，验证 RAG 片段注入、MCP 工具调用、Trace 事件序列与返回字段。
+
+### 本层新增的口径局限（写进报告 / 面试主动讲）
+
+- `rag_metrics.json` 测的是**检索命中率**，不是生成质量；查询集与语料均来自本仓库，判定串多为问题中的精确术语，因此命中率偏高，不能与公开 RAG benchmark 比较。
+- 词频检索不做语义召回，同义改写命中率有限；换 embedding 检索需引入外部依赖并重新定义可复现口径。
+- `trace_summary.json` 的延迟数值只在本实验环境内有意义；Trace 是旁路观测，不参与决策，因此不能据此声称「优化后更快」。
+- MCP 实现只覆盖工具相关三类方法与 stdio 传输，未实现 resources / prompts / 鉴权，属最小协议演示而非完整 SDK。
 
 ## License
 

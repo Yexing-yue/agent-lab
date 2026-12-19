@@ -60,6 +60,8 @@ def main():
     ap.add_argument("--tasks", default=str(ROOT / "eval" / "tasks.jsonl"))
     ap.add_argument("--out", default=str(ROOT / "eval" / "metrics.json"))
     ap.add_argument("--min-tasks", type=int, default=20)
+    ap.add_argument("--trace-dir", default=None,
+                    help="可选：为每条任务写一份 JSONL Trace（旁路只读，不改变 Agent 行为）")
     args = ap.parse_args()
 
     tasks_path = Path(args.tasks)
@@ -78,7 +80,9 @@ def main():
     # 缺 key 时由 load_config 直接抛 ConfigError；同时为报告提供脱敏配置摘要
     from src.config import load_config
     from src.session import Session
+    from src.trace import TraceWriter
     cfg_summary = load_config().safe_summary()
+    trace_dir = Path(args.trace_dir) if args.trace_dir else None
 
     tool_hit = solved = 0
     rounds, per_task = [], []
@@ -86,7 +90,9 @@ def main():
         for idx, t in enumerate(tasks):
             # 每条任务独立会话：文件名用序号 + id，避免 id 含路径字符
             sess = Session(Path(tmpdir) / f"{idx:03d}_{t['id']}.json")
-            r = answer(t["question"], session=sess)
+            trace = (TraceWriter(trace_dir / f"{idx:03d}_{t['id']}.jsonl", task_id=t["id"])
+                     if trace_dir else None)
+            r = answer(t["question"], session=sess, trace=trace)
 
             expected_tool = t.get("expected_tool")
             actual_tool = r.get("tool")
@@ -122,6 +128,7 @@ def main():
         "config": cfg_summary,
         "criteria": "工具名完全匹配，且最终答案包含 expected_answer_contains（大小写不敏感）；自动判定，未做人工复核",
         "session_isolation": "每条任务使用独立临时 Session 文件，仅含 system prompt 与本任务问题",
+        "trace_enabled": bool(trace_dir),
         "caveat": "自建任务集，非公开 benchmark；结果依赖模型版本与调用日期，复现需记录环境。",
     }
     out = Path(args.out)

@@ -1,0 +1,52 @@
+{
+  "event_count": 326,
+  "task_count": 50,
+  "events_by_type": {
+    "run_start": 50,
+    "llm_request": 92,
+    "llm_response": 92,
+    "tool_execution": 42,
+    "run_end": 50
+  },
+  "tool_calls": 42,
+  "tool_failures": 1,
+  "per_tool": {
+    "fetch_web": {
+      "calls": 13,
+      "failed": 1,
+      "failure_rate": 0.0769,
+      "p50_ms": 484.88,
+      "p95_ms": 3158.328
+    },
+    "get_weather": {
+      "calls": 14,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 1099.735,
+      "p95_ms": 1508.7715
+    },
+    "search_files": {
+      "calls": 15,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "p50_ms": 147.71,
+      "p95_ms": 161.64
+    }
+  },
+  "llm_latency_ms": {
+    "p50": 500.835,
+    "p95": 1202.642
+  },
+  "tool_latency_ms": {
+    "p50": 463.125,
+    "p95": 1479.599
+  },
+  "total_latency_ms": {
+    "p50": 1458.64,
+    "p95": 2896.9565
+  },
+  "avg_rounds": 1.84,
+  "rounds_exhausted": 0,
+  "rag_hit_chunks": 0,
+  "criteria": "事件由 src/trace.py 旁路写入，统计只读 JSONL；不含任何模型调用或人工填写数字"
+}
