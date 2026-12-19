@@ -263,7 +263,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python -m src.mcp_server
 
 ---
 
-## 10. RAG 开/关 A/B（负结果，不得改写为提升）
+## 10. RAG 开/关 A/B
 
 唯一变量：是否向 `answer()` 注入 `retriever`。`rag_ab.py` 会逐项校验两份 metrics 的 `task_count`、任务 id 序列、`task_source`、`config` 与 `rag_enabled` 标记，任一不同即拒绝出结论。
 
