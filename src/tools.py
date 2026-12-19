@@ -21,7 +21,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "get_weather",
-            "description": "查询指定城市的当前天气。需要城市名。",
+            "description": "查询指定城市的当前天气实况（温度、天气描述）。仅当问题涉及天气、气温、是否下雨且给出城市名时调用；参数 city 必填。返回 ok / city / desc / temp_C；失败时返回 ok=false 与 error，需如实转述，不要编造天气。不要用于网页或本地文件检索。",
             "parameters": {
                 "type": "object",
                 "properties": {"city": {"type": "string", "description": "城市名，如 成都"}},
@@ -33,7 +33,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "fetch_web",
-            "description": "抓取一个 http/https 网页并提取 <title> 标签文本。",
+            "description": "抓取指定 http/https 网页并提取 title 标签文本。仅当用户提供完整 URL 且要求网页标题时调用；参数 url 必填。返回 ok / url / title；失败时返回 ok=false 与 error。不要用于本地文件检索或天气查询。",
             "parameters": {
                 "type": "object",
                 "properties": {"url": {"type": "string", "description": "完整 URL"}},
@@ -45,7 +45,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "search_files",
-            "description": "在指定目录下检索包含关键字的文本文件，返回匹配文件路径列表。",
+            "description": "在本地仓库文本文件（py / md / txt / json / jsonl / yml / yaml）中检索包含关键字的文件，返回匹配相对路径列表。仅当用户要求查找或检索本地代码、文档中的关键字时调用；参数 keyword 必填，root 可选且默认为当前目录。返回 ok / keyword / count / files；不要用于天气或网页。",
             "parameters": {
                 "type": "object",
                 "properties": {

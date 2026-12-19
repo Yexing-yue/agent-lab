@@ -1,6 +1,6 @@
 # agent-lab
 
-> **状态：在研（WIP）** — 个人学习与实践仓库，用于构建「带工具调用的多轮对话 Agent」，并配套一套**可复现的测量系统**。
+> **状态**：个人学习与实践仓库，用于构建「带工具调用的多轮对话 Agent」并配套一套**可复现的测量系统**。评测工具链、50 条自建任务集与故障注入压测结果已就绪；模型评测与优化前后对比由 `python eval/run_full_eval.py` 产出（需配置 `OPENAI_API_KEY`）。
 
 
 ## 1. 这个项目做什么
@@ -38,12 +38,16 @@ agent-lab/
 │   ├── validate_tasks.py      # 评测集体检：分层、变体、判定串真实性（只读）
 │   ├── run_eval.py            # 产出 metrics.json；每条任务独立临时会话
 │   ├── analyze.py             # 离线失败归因 + 优化前后对比
-│   └── apply_description.py   # 工具描述 v1/v2 切换，保证 A/B 唯一变量
+│   ├── apply_description.py   # 工具描述 v1/v2 切换，保证 A/B 唯一变量
+│   ├── fill_report.py         # 从真实产物自动渲染 results/report.md
+│   └── run_full_eval.py       # 一键编排：体检→v1→v2→归因→报告（需 API key）
 ├── bench/
 │   └── run_bench.py           # 故障注入 A/B 压测，产出 result_*.json
 ├── tests/                     # 不依赖网络与密钥的单元测试
 ├── results/
-│   └── report.template.md     # 实验报告模板
+│   ├── report.template.md     # 实验报告模板
+│   ├── report.md              # 由 fill_report.py 渲染的实验报告
+│   └── coverage.txt           # pytest-cov 覆盖率产物
 └── .github/workflows/ci.yml   # pytest CI
 ```
 
@@ -86,9 +90,13 @@ python eval/run_eval.py --tasks eval/tasks.jsonl --out eval/metrics.json
 # 4) 评测集体检与离线归因（不消耗 token，运行评测后可用）
 python eval/validate_tasks.py
 python eval/analyze.py --single eval/metrics.json
+
+# 5) 一键完整评测 + 自动渲染报告（需 API key，见第 8 节）
+python eval/run_full_eval.py
+python eval/fill_report.py
 ```
 
-产物：`eval/metrics.json`、`bench/result_no_retry.json`、`bench/result_retry.json`。**这三个文件需要你本人运行后生成并提交**，仓库初始状态不含它们。
+产物：`bench/result_no_retry.json`、`bench/result_retry.json`、`eval/metrics_before.json`、`eval/metrics_after.json`、`eval/analysis.json`、`results/report.md`、`results/coverage.txt`。**指标类文件需要运行后生成并提交**，仓库初始状态不含它们；`fill_report.py` 会从这些真实产物渲染报告，缺失项自动留占位，不会手填数字。
 
 ---
 
@@ -160,6 +168,20 @@ python eval/analyze.py --before eval/metrics_before.json --after eval/metrics_af
 - `apply_description.py --show` 可查看当前版本并随时回滚，保证 A/B 唯一变量可复现。
 - `analyze.py` 的归因是基于自动判定与答案文本关键词的**启发式分类**，未做人工逐条复核，报告需如实说明。
 - **口径纪律**：`analysis.json` 是归因产物，不是指标来源；简历与报告中的数字只引用 `metrics_*.json` 与 `bench/result_*.json`。
+
+### 报告自动填数与产物清单
+
+`results/report.md` 由 `python eval/fill_report.py` 渲染：只读 `bench/result_*.json`、`eval/metrics_*.json`、`eval/analysis.json`、`coverage report`、环境与 git 版本；缺失数据统一写 `[待运行 eval 后填入]` 并打印待补清单。跑完评测后重跑一次即自动补齐，**任何数字都不经人手填写**。
+
+| 产物 | 生成方式 |
+|---|---|
+| `bench/result_no_retry.json`、`bench/result_retry.json` | 第 4 节两条压测命令（不需密钥） |
+| `results/coverage.txt` | `python -m coverage report > results/coverage.txt` |
+| `eval/metrics_before.json`、`eval/metrics_after.json` | `run_full_eval.py` 第 3、5 步（真实模型调用） |
+| `eval/analysis.json` | `analyze.py` 离线归因 |
+| `results/report.md` | `fill_report.py` 自动渲染 |
+
+密钥只从环境变量 / `.env` 读取，`.env` 已被忽略；评测脚本缺 key 时直接退出，不产出模拟数据。
 
 ## License
 

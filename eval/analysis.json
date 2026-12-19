@@ -1,0 +1,112 @@
+{
+  "before": {
+    "path": "eval\\metrics_before.json",
+    "metrics": {
+      "task_count": 50,
+      "tool_selection_accuracy": 0.94,
+      "task_completion_rate": 0.9,
+      "avg_rounds": 1.84,
+      "max_rounds": 2,
+      "timestamp": "2026-12-19T20:57:28",
+      "task_source": "eval\\tasks.jsonl",
+      "config": {
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-chat",
+        "max_rounds": 4,
+        "timeout_s": 20.0,
+        "max_retries": 2,
+        "base_delay_s": 0.5
+      },
+      "criteria": "工具名完全匹配，且最终答案包含 expected_answer_contains（大小写不敏感）；自动判定，未做人工复核",
+      "session_isolation": "每条任务使用独立临时 Session 文件，仅含 system prompt 与本任务问题",
+      "caveat": "自建任务集，非公开 benchmark；结果依赖模型版本与调用日期，复现需记录环境。"
+    },
+    "attribution": {
+      "solved": 45,
+      "rounds_exhausted": 0,
+      "unexpected_tool_call": 0,
+      "no_tool_call": 3,
+      "wrong_tool": 0,
+      "tool_backend_error": 0,
+      "answer_missing_keyword": 2,
+      "other": 0
+    }
+  },
+  "after": {
+    "path": "eval\\metrics_after.json",
+    "metrics": {
+      "task_count": 50,
+      "tool_selection_accuracy": 0.94,
+      "task_completion_rate": 0.94,
+      "avg_rounds": 1.84,
+      "max_rounds": 2,
+      "timestamp": "2026-12-19T20:59:09",
+      "task_source": "eval\\tasks.jsonl",
+      "config": {
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-chat",
+        "max_rounds": 4,
+        "timeout_s": 20.0,
+        "max_retries": 2,
+        "base_delay_s": 0.5
+      },
+      "criteria": "工具名完全匹配，且最终答案包含 expected_answer_contains（大小写不敏感）；自动判定，未做人工复核",
+      "session_isolation": "每条任务使用独立临时 Session 文件，仅含 system prompt 与本任务问题",
+      "caveat": "自建任务集，非公开 benchmark；结果依赖模型版本与调用日期，复现需记录环境。"
+    },
+    "attribution": {
+      "solved": 47,
+      "rounds_exhausted": 0,
+      "unexpected_tool_call": 0,
+      "no_tool_call": 3,
+      "wrong_tool": 0,
+      "tool_backend_error": 0,
+      "answer_missing_keyword": 0,
+      "other": 0
+    }
+  },
+  "delta_metrics": {
+    "tool_selection_accuracy": 0.0,
+    "task_completion_rate": 0.04,
+    "avg_rounds": 0.0
+  },
+  "delta_attribution": {
+    "solved": 2,
+    "rounds_exhausted": 0,
+    "unexpected_tool_call": 0,
+    "no_tool_call": 0,
+    "wrong_tool": 0,
+    "tool_backend_error": 0,
+    "answer_missing_keyword": -2,
+    "other": 0
+  },
+  "fixed_ids": [
+    "T17",
+    "T26"
+  ],
+  "regressed_ids": [],
+  "failure_samples_after": [
+    {
+      "id": "T14",
+      "reason": "no_tool_call",
+      "expected_tool": "get_weather",
+      "actual_tool": null,
+      "answer": "请问您想查询哪个城市的天气？提供城市名后我就能帮您查询当前天气实况。"
+    },
+    {
+      "id": "T29",
+      "reason": "no_tool_call",
+      "expected_tool": "fetch_web",
+      "actual_tool": null,
+      "answer": "你还没有提供网址，能发一下完整的 URL（以 http:// 或 https:// 开头）吗？我拿到后就能帮你抓取该网页的标题。"
+    },
+    {
+      "id": "T30",
+      "reason": "no_tool_call",
+      "expected_tool": "fetch_web",
+      "actual_tool": null,
+      "answer": "好的，请把完整链接发给我，我收到后就帮你读取该网页的 title。"
+    }
+  ],
+  "caveat": "归因基于自动判定与答案文本关键词，属启发式分类，未做人工逐条复核；报告中需如实说明。"
+}

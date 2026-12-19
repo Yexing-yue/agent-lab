@@ -1,0 +1,11 @@
+Name              Stmts   Miss  Cover
+-------------------------------------
+src\__init__.py       1      0   100%
+src\__main__.py      36     36     0%
+src\agent.py         38     38     0%
+src\client.py       112     63    44%
+src\config.py        48     28    42%
+src\session.py       30      0   100%
+src\tools.py         72     26    64%
+-------------------------------------
+TOTAL               337    191    43%
