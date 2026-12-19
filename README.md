@@ -149,7 +149,7 @@ python eval/rag_ab.py
 
 ---
 
-## 6. 已知局限（面试主动讲）
+## 6. 已知局限
 
 - `get_weather` / `fetch_web` 依赖外部公开服务，离线或超时会返回明确错误；评测应在网络稳定时运行并记录失败样本。
 - 自建评测集存在便利样本偏差，只能称「自建任务集」，**不能称「标准 benchmark」**。
@@ -254,7 +254,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python -m src.mcp_server
 
 三层同时开启的端到端回环见 `tests/test_integration.py::test_three_layers_enabled`：注入假 LLMClient 跑完整主循环，不触网、不消耗 token，验证 RAG 片段注入、MCP 工具调用、Trace 事件序列与返回字段。
 
-### 本层新增的口径局限（写进报告 / 面试主动讲）
+### 本层新增的口径局限
 
 - `rag_metrics.json` 测的是**检索命中率**，不是生成质量；以任务原问题为查询时 `hit_rate@3=0.2667`、`mrr=0.1556`（122 chunks），明显低于用精确术语作查询的 0.867，说明词频检索对自然语言问题召回有限，不能与公开 RAG benchmark 比较。
 - 词频检索不做语义召回，同义改写命中率有限；换 embedding 检索需引入外部依赖并重新定义可复现口径。
